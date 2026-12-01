@@ -19,11 +19,11 @@ Image::~Image() {
 	free(this->location);
 }
 
-void Image::export_image(char* path) {
+void Image::export_image(std::string& path) {
 
 	uint8_t* webp_data = nullptr;
 
-	long webp_size = WebPEncodeLosslessRGB(location, static_cast<int>(width), static_cast<int>(height), static_cast<int>(width) * static_cast<int>(depth), &webp_data);
+	size_t webp_size = WebPEncodeLosslessRGB(location, static_cast<int>(width), static_cast<int>(height), static_cast<int>(width) * static_cast<int>(depth), &webp_data);
 
 	if (webp_size == 0) {
 		throw std::runtime_error("Export_WebP failure: webp_size == 0");
@@ -59,12 +59,13 @@ void black_hole::draw(Image& image)
 	draw_circle(image, this->x, this->y, this->schwarzschild_radius, 0, 0, 0);
 }
 
-ray::ray(std::tuple<long, long> pos, double mov_x, double mov_y, bool is_destroyed, black_hole& b)
+ray::ray(std::tuple<long, long> pos, double mov_x, double mov_y, black_hole& b)
 {
 	this->hole_x = b.x;
 	this->hole_y = b.y;
 	this->hole_rs = b.schwarzschild_radius;
 	this->history.push_back(pos);
+	this->fade_stufe = 0;
 
 
 	double dx = static_cast<double>(std::get<0>(pos)) - hole_x;		// Offset von Ray relativ zum schwarzen Loch
@@ -129,11 +130,12 @@ void ray::iterate(double step)
 
 void ray::draw(Image& image)
 {
-	long history_length = history.size();
+	size_t history_length = history.size();
 
 	if (!this->is_destroyed) {
-		for (long i = 0; i < [history_length] {return history_length < 51z ? history_length : 51z; }(); i++) {
-			draw_circle(image, std::get<0>(history[history_length - i - 1]), std::get<1>(history[history_length - i - 1]), 5, 255 - i * 5, 255 - i * 5, 255 - i * 5);
+		for (long i = 0; i < static_cast<long>([history_length] {return history_length < 51z ? history_length : 51z; }()); i++) {
+			uint8_t brightness = 255 - static_cast<uint8_t>(i) * 5;
+			draw_circle(image, std::get<0>(history[history_length - i - 1]), std::get<1>(history[history_length - i - 1]), 5, brightness, brightness, brightness);
 		}
 
 		if (history_length > 51) {
@@ -142,35 +144,38 @@ void ray::draw(Image& image)
 	}
 
 	else {
-		if (history_length > 51) {
-			history.erase(history.begin());
-			history_length = 51;
+		
+		if (history_length == 0) {
+			return;
 		}
 
-		for (long i = history_length; i > 0; i--) {
+		int brightness = 255 - fade_stufe * 5;
+		size_t i = 0;
+		size_t index = 0;
 
-			long brightness = i * 5;
-			if (brightness < 0) {
-				brightness = 0;
-			}
+		while ((brightness > 5) && (i < history_length)) {
 
-			draw_circle(image, std::get<0>(history[i - 1]), std::get<1>(history[i - 1]), 5, brightness, brightness, brightness);
+			index = (history_length - 1) - i;
+
+			draw_circle(image, std::get<0>(history[index]), std::get<1>(history[index]), 5, brightness, brightness, brightness);
+
+			++i;
+			brightness -= 5;
 		}
+
+		history.erase(history.begin());
+		++fade_stufe;
 
 	}
-
 }
 
 void draw_circle(Image& image, long pos_x, long pos_y, long radius, uint8_t r, uint8_t g, uint8_t b)
 {
-	double c;
-	size_t position;
-	long radius_squared;
+	double c_sq;		// c^2 = a^2 + b^2
+	size_t position;	// Pixel position in the array image.location
+	long radius_squared = radius * radius;
 
-	radius_squared = radius * radius;
-
-	long x0, x1, y0, y1;
-
+	long x0, x1, y0, y1;	// Coordiantes of the smallest square that inscribes the circle
 	x0 = pos_x - radius;
 	x1 = pos_x + radius;
 	y0 = pos_y - radius;
@@ -192,16 +197,17 @@ void draw_circle(Image& image, long pos_x, long pos_y, long radius, uint8_t r, u
 		y1 = image.height - 1;
 	}
 
-
+	// Iterate over all pixels of the square inscribing the circle
 	for (long x = x0; x <= x1; x++) {
 		for (long y = y0; y <= y1; y++) {
 
-			c = (pos_x - x) * (pos_x - x) + (pos_y - y) * (pos_y - y);
+			// c^2 = x^2 + y^2
+			c_sq = (pos_x - x) * (pos_x - x) + (pos_y - y) * (pos_y - y);
 
-			position = image.depth * (static_cast<long>(image.width) * static_cast<size_t>(y) + static_cast<size_t>(x));
-
-			if (c <= radius_squared) {
-				// Plot the point red
+			// Check if the pixel is contained in the circle
+			if (c_sq <= radius_squared) {
+				// Plot the point
+				position = image.depth * (static_cast<long>(image.width) * static_cast<size_t>(y) + static_cast<size_t>(x));
 				image.location[static_cast<size_t>(position)]		= r;
 				image.location[static_cast<size_t>(position + 1)]	= g;
 				image.location[static_cast<size_t>(position) + 2]	= b;

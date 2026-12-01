@@ -18,7 +18,7 @@ struct Image {
 	long width, height, depth;
 	uint8_t* location;
 
-	void export_image(char* path);
+	void export_image(std::string& path);
 	//void plot_random_stars();
 };
 
@@ -35,7 +35,7 @@ struct black_hole {
 
 struct ray {
 
-	ray(std::tuple<long, long> pos, double mov_x, double mov_y, bool is_destroyed, black_hole& b);
+	ray(std::tuple<long, long> pos, double mov_x, double mov_y, black_hole& b);
 
 	bool is_destroyed;
 	std::vector<std::tuple<long, long>> history;
@@ -43,6 +43,8 @@ struct ray {
 	double hole_x, hole_y, hole_rs;
 	double r, phi, dr;
 	double angular_momentum;
+
+	unsigned int fade_stufe;
 
 	void iterate(double step);
 	void draw(Image& image);

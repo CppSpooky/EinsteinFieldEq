@@ -98,9 +98,10 @@ StyleCopReport.xml
 *.svclog
 *.scc
 *.png
-*.web
+*.webp
 *.avi
 *.gif
+*.cmd
 
 # Chutzpah Test files
 _Chutzpah*
@@ -365,3 +366,4 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+/build_gif.cmd
